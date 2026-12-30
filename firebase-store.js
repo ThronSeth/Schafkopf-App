@@ -28,7 +28,8 @@ const emptyState = () => ({
   players: [],
   round: { id: null, seatIds: [] },
   games: [],
-  gameBases: { ruf: 10, solo: 10, ramsch: 10, wenz: 10 },
+  gameBases: { ruf: 10, solo: 50, ramsch: 10, wenz: 30 },
+  gameBasesVersion: 1,
   currentDay: null,
   closedDays: []
 });
@@ -99,12 +100,14 @@ export async function saveCloudChanges(previous, next) {
   const metadata = {
     round: next.round,
     gameBases: next.gameBases,
+    gameBasesVersion: next.gameBasesVersion,
     currentDay: next.currentDay,
     closedDays: next.closedDays
   };
   const previousMetadata = {
     round: previous.round,
     gameBases: previous.gameBases,
+    gameBasesVersion: previous.gameBasesVersion,
     currentDay: previous.currentDay,
     closedDays: previous.closedDays
   };
@@ -164,6 +167,7 @@ export async function importLocalState(localState) {
       data: {
         round: localState.round,
         gameBases: localState.gameBases,
+        gameBasesVersion: localState.gameBasesVersion,
         currentDay: localState.currentDay,
         closedDays: localState.closedDays
       }

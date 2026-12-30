@@ -11,12 +11,14 @@ import {
 
 const Accounting = window.SchafkopfAccounting;
 const STORAGE_KEY = "schafkopf-app-v1";
+const GAME_BASES_VERSION = 2;
 
 const defaults = {
   players: [],
   round: { id: null, seatIds: [] },
   games: [],
-  gameBases: { ruf: 10, solo: 10, ramsch: 10, wenz: 10 },
+  gameBases: { ruf: 10, solo: 50, ramsch: 10, wenz: 30 },
+  gameBasesVersion: GAME_BASES_VERSION,
   currentDay: null,
   closedDays: []
 };
@@ -45,6 +47,11 @@ function loadState() {
       if (!game.dayId) game.dayId = state.currentDay.id;
       if (game.baseCents == null) game.baseCents = state.gameBases[game.type] || 10;
     });
+    if ((stored.gameBasesVersion ?? 1) < GAME_BASES_VERSION) {
+      state.gameBases = { ...defaults.gameBases };
+      state.currentDay.gameBases = { ...defaults.gameBases };
+      state.gameBasesVersion = GAME_BASES_VERSION;
+    }
     return state;
   } catch {
     return structuredClone(defaults);
@@ -215,10 +222,9 @@ function renderDependentFields() {
   const ramsch = document.querySelector("#ramsch-loser");
 
   winnerTeam.innerHTML = seats.map((id) => `
-    <label class="winner-option">
-      <input type="checkbox" value="${id}">
+    <button class="winner-option" type="button" data-player-id="${escapeHtml(id)}" aria-pressed="false">
       ${escapeHtml(playerName(id))}
-    </label>`).join("");
+    </button>`).join("");
 
   const soloValue = solo.value;
   const ramschValue = ramsch.value;
@@ -262,7 +268,8 @@ function updatePreview() {
 
 function collectGameInput() {
   const seats = Array.from(document.querySelectorAll(".seat-select")).map((select) => select.value);
-  const winners = Array.from(document.querySelectorAll("#winner-team input:checked")).map((input) => input.value);
+  const winners = Array.from(document.querySelectorAll('#winner-team [aria-pressed="true"]'))
+    .map((button) => button.dataset.playerId);
   const type = document.querySelector("#game-type").value;
   const editedGame = editingGameId
     ? state.games.find((game) => game.id === editingGameId)
@@ -427,8 +434,8 @@ function editGame(gameId) {
   renderDependentFields();
 
   if (game.type === "ruf") {
-    document.querySelectorAll("#winner-team input").forEach((input) => {
-      input.checked = (game.winners || []).includes(input.value);
+    document.querySelectorAll("#winner-team .winner-option").forEach((button) => {
+      button.setAttribute("aria-pressed", String((game.winners || []).includes(button.dataset.playerId)));
     });
   }
   if (game.type === "solo" || game.type === "wenz") {
@@ -517,6 +524,7 @@ function normalizeCloudState(cloudState) {
     ...structuredClone(defaults),
     ...cloudState,
     gameBases: { ...defaults.gameBases, ...(cloudState.gameBases || {}) },
+    gameBasesVersion: cloudState.gameBasesVersion ?? 1,
     closedDays: cloudState.closedDays || [],
     round: cloudState.round || { id: null, seatIds: [] }
   };
@@ -535,6 +543,11 @@ function normalizeCloudState(cloudState) {
     if (!game.dayId) game.dayId = normalized.currentDay.id;
     if (game.baseCents == null) game.baseCents = normalized.gameBases[game.type] || 10;
   });
+  if (normalized.gameBasesVersion < GAME_BASES_VERSION) {
+    normalized.gameBases = { ...defaults.gameBases };
+    normalized.currentDay.gameBases = { ...defaults.gameBases };
+    normalized.gameBasesVersion = GAME_BASES_VERSION;
+  }
   return normalized;
 }
 
@@ -607,6 +620,7 @@ async function handleAuthChange(user) {
     const remote = await loadCloudState(user.uid);
     if (auth.currentUser?.uid !== user.uid) return;
     if (remote.hasData) {
+      const needsRateMigration = (remote.state.gameBasesVersion ?? 1) < GAME_BASES_VERSION;
       appShell.classList.remove("hidden");
       newRoundButton.classList.remove("hidden");
       applyCloudState(remote.state);
@@ -614,6 +628,18 @@ async function handleAuthChange(user) {
       importButton.classList.add("hidden");
       setCloudStatus("Mit Firebase verbunden · synchronisiert");
       authPanel.classList.add("hidden");
+      if (needsRateMigration) {
+        const previousRateState = structuredClone(state);
+        previousRateState.gameBases = { ...defaults.gameBases, ...(remote.state.gameBases || {}) };
+        previousRateState.currentDay = remote.state.currentDay
+          ? structuredClone(remote.state.currentDay)
+          : structuredClone(state.currentDay);
+        previousRateState.gameBasesVersion = remote.state.gameBasesVersion ?? 1;
+        cloudBaseline = previousRateState;
+        await saveCloudChanges(previousRateState, state);
+        if (auth.currentUser?.uid !== user.uid) return;
+        cloudBaseline = structuredClone(state);
+      }
       beginCloudWatch();
     } else {
       cloudBaseline = normalizeCloudState(remote.state);
@@ -662,13 +688,13 @@ async function importLocalData() {
 }
 
 function renderBaseSettings() {
-  ["ruf", "solo", "ramsch", "wenz"].forEach((type) => {
+  ["ruf", "solo", "wenz", "ramsch"].forEach((type) => {
     document.querySelector(`#base-${type}`).value = state.currentDay.gameBases[type] || state.gameBases[type] || 10;
   });
 }
 
 function saveBaseSettings() {
-  ["ruf", "solo", "ramsch", "wenz"].forEach((type) => {
+  ["ruf", "solo", "wenz", "ramsch"].forEach((type) => {
     const cents = Math.max(1, Number.parseInt(document.querySelector(`#base-${type}`).value, 10) || 10);
     state.currentDay.gameBases[type] = cents;
   });
@@ -762,6 +788,12 @@ function initialize() {
   document.querySelector("#player-form").addEventListener("submit", addPlayer);
   document.querySelector("#game-form").addEventListener("submit", saveGame);
   document.querySelector("#save-bases-button").addEventListener("click", saveBaseSettings);
+  document.querySelector("#winner-team").addEventListener("click", (event) => {
+    const button = event.target.closest(".winner-option");
+    if (!button) return;
+    button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
+    updatePreview();
+  });
   document.querySelector("#close-day-button").addEventListener("click", closeDay);
   document.querySelector("#login-form").addEventListener("submit", async (event) => {
     event.preventDefault();

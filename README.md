@@ -50,6 +50,7 @@ Jeder Push auf `main` veröffentlicht automatisch die neue Version. Firebase CLI
 
 ## Abrechnung
 
+- Grundwerte: Rufspiel 10 Cent, Solo 50 Cent, Wenz 30 Cent und Ramsch 10 Cent. Sie können für den jeweiligen Spieltag angepasst werden.
 - Rufspiel: beide Gewinner erhalten den Spielwert, beide Verlierer zahlen ihn.
 - Solo und Wenz: der Alleinspieler erhält bzw. zahlt dreimal den Spielwert; jeder Gegner erhält bzw. zahlt einmal.
 - Ramsch: der ausgewählte Verlierer zahlt dreimal den Spielwert; die drei anderen Spieler erhalten jeweils einmal.

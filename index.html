@@ -48,6 +48,11 @@
         <h2>Spiel erfassen</h2>
         <div id="round-status" class="round-status"></div>
         <form id="game-form">
+          <div id="seats" class="seats">
+            <h3>Runde (4 Spieler)</h3>
+            <div id="seat-grid" class="seat-grid"></div>
+          </div>
+
           <label>
             Spielart
             <select id="game-type" required>
@@ -75,9 +80,9 @@
           <div id="ruf-fields" class="conditional">
             <fieldset>
               <legend>Gewinnerteam</legend>
-              <div id="winner-team" class="seat-grid"></div>
+              <div id="winner-team" class="seat-grid" aria-label="Gewinner auswählen"></div>
             </fieldset>
-            <p class="hint">Die beiden nicht ausgewählten Spieler bilden das Verliererteam.</p>
+            <p class="hint">Zum Auswählen die beiden Gewinner antippen. Die übrigen Spieler verlieren.</p>
           </div>
 
           <div id="ramsch-fields" class="conditional hidden">
@@ -85,11 +90,6 @@
               Verlierer / höchster Einzelverlust
               <select id="ramsch-loser"></select>
             </label>
-          </div>
-
-          <div id="seats" class="seats">
-            <h3>Runde (4 Spieler)</h3>
-            <div id="seat-grid" class="seat-grid"></div>
           </div>
 
           <fieldset>
@@ -130,9 +130,9 @@
         <h2>Aktueller Spieltag</h2>
         <div id="day-settings" class="day-settings">
           <label>Rufspiel <input id="base-ruf" type="number" min="1" value="10" inputmode="numeric"> Cent</label>
-          <label>Solo <input id="base-solo" type="number" min="1" value="10" inputmode="numeric"> Cent</label>
+          <label>Solo <input id="base-solo" type="number" min="1" value="50" inputmode="numeric"> Cent</label>
+          <label>Wenz <input id="base-wenz" type="number" min="1" value="30" inputmode="numeric"> Cent</label>
           <label>Ramsch <input id="base-ramsch" type="number" min="1" value="10" inputmode="numeric"> Cent</label>
-          <label>Wenz <input id="base-wenz" type="number" min="1" value="10" inputmode="numeric"> Cent</label>
         </div>
         <button id="save-bases-button" class="primary" type="button">Gewinnsätze speichern</button>
         <div id="day-summary" class="day-summary"></div>
@@ -154,6 +154,6 @@
   </main>
 
   <script src="accounting.js"></script>
-  <script type="module" src="app.js?v=cloud-only"></script>
+  <script type="module" src="app.js?v=game-entry-update"></script>
 </body>
 </html>
