@@ -35,7 +35,7 @@ Danach `http://localhost:8080` im Browser öffnen. Für die Firebase-Anmeldung m
 
 Die Web-App-Konfiguration liegt in `firebase-config.js`. Diese Firebase-Client-Konfiguration ist öffentlich; die Firestore-Regeln schützen die Daten. Keine Service-Account-Schlüssel in die Web-App eintragen.
 
-Nach der ersten Anmeldung auf dem PC kann über **„Lokale Daten in Firebase übernehmen“** der bisherige Browserstand einmalig in die gemeinsame Runde importiert werden. Die übrigen Geräte melden sich danach mit ihren eigenen Konten an.
+Falls noch alte lokale Spiele vorhanden sind, übernimmt ein Admin sie über **„Lokale Daten in Firebase übernehmen“** einmalig. Nach erfolgreichem Import und bei aktiver Firebase-Verbindung speichert die App keine dauerhafte lokale Spielkopie mehr. Der Browser hält nur die gerade benötigten Daten im Arbeitsspeicher; der Service Worker cached ausschließlich App-Dateien.
 
 ## Kostenlos über GitHub Pages veröffentlichen
 

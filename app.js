@@ -60,7 +60,7 @@ function currentDayGames() {
 }
 
 function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (cloudReady) localStorage.removeItem(STORAGE_KEY);
   renderAll();
   if (!cloudReady) return;
 
@@ -536,7 +536,7 @@ function normalizeCloudState(cloudState) {
 function applyCloudState(cloudState) {
   state = normalizeCloudState(cloudState);
   cloudBaseline = structuredClone(state);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  localStorage.removeItem(STORAGE_KEY);
   renderAll();
 }
 
@@ -611,8 +611,8 @@ async function handleAuthChange(user) {
       state = normalizeCloudState(state);
       const hasLocalData = state.players.length > 0 || state.games.length > 0;
       if (remote.canInitialize) {
-        appShell.classList.remove("hidden");
-        newRoundButton.classList.remove("hidden");
+        appShell.classList.add("hidden");
+        newRoundButton.classList.add("hidden");
         importButton.textContent = hasLocalData
           ? "Lokale Daten in Firebase übernehmen"
           : "Gemeinsame Spielrunde in Firebase starten";
@@ -620,9 +620,9 @@ async function handleAuthChange(user) {
         setCloudStatus("Firebase ist verbunden, aber noch leer. Starte die gemeinsame Runde oder übernimm lokale Daten.");
       } else {
         appShell.classList.add("hidden");
+        newRoundButton.classList.add("hidden");
         setCloudStatus("Die gemeinsame Firebase-Runde wurde noch nicht vom Admin eingerichtet.");
       }
-      renderAll();
     }
   } catch (error) {
     if (auth.currentUser?.uid !== user.uid) return;
@@ -638,7 +638,10 @@ async function importLocalData() {
     await importLocalState(state);
     cloudBaseline = structuredClone(state);
     cloudReady = true;
+    localStorage.removeItem(STORAGE_KEY);
     button.classList.add("hidden");
+    document.querySelector("#app-shell").classList.remove("hidden");
+    document.querySelector("#new-round-button").classList.remove("hidden");
     setCloudStatus("Daten übernommen · mit Firebase verbunden");
     beginCloudWatch();
   } catch (error) {
