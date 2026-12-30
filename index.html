@@ -41,8 +41,8 @@
   <main id="app-shell" class="hidden">
     <nav class="tabs" aria-label="Bereiche">
       <button class="tab active" data-view="game" type="button">Spiel erfassen</button>
-      <button class="tab" data-view="history" type="button">Historie</button>
       <button class="tab" data-view="day" type="button">Spieltag</button>
+      <button class="tab" data-view="history" type="button">Historie</button>
       <button class="tab" data-view="players" type="button">Spieler</button>
     </nav>
 
@@ -117,7 +117,6 @@
           <button id="save-game-button" class="primary" type="submit">Spiel speichern</button>
         </form>
         <div id="game-day-summary" class="day-summary"></div>
-        <button id="close-day-button" class="secondary" type="button">Spieltag schließen</button>
       </div>
     </section>
 
@@ -125,6 +124,8 @@
       <div class="card">
         <h2>Spielhistorie</h2>
         <div id="history-list" class="history-list"></div>
+        <h3>Abgeschlossene Spieltage</h3>
+        <div id="closed-days" class="history-list"></div>
       </div>
     </section>
 
@@ -139,8 +140,9 @@
         </div>
         <button id="save-bases-button" class="primary" type="button">Gewinnsätze speichern</button>
         <div id="day-summary" class="day-summary"></div>
-        <h3>Abgeschlossene Spieltage</h3>
-        <div id="closed-days" class="history-list"></div>
+        <button id="close-day-button" class="secondary" type="button">Spieltag schließen</button>
+        <h3>Spiele dieses Spieltags</h3>
+        <div id="day-history-list" class="history-list"></div>
       </div>
     </section>
 
@@ -157,6 +159,6 @@
   </main>
 
   <script src="accounting.js"></script>
-  <script type="module" src="app.js?v=game-entry-update"></script>
+  <script type="module" src="app.js?v=game-history-layout"></script>
 </body>
 </html>

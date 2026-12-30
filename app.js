@@ -369,10 +369,6 @@ function renderGameDaySummary() {
 
 function renderHistory() {
   const list = document.querySelector("#history-list");
-  if (!state.games.length) {
-    list.innerHTML = '<p class="hint">Noch keine Spiele erfasst.</p>';
-    return;
-  }
   const total = allGamesBalances();
   const overallSummary = `
     <div class="day-summary">
@@ -383,7 +379,13 @@ function renderHistory() {
           <span class="amount ${(total[player.id] || 0) >= 0 ? "positive" : "negative"}">${Accounting.formatEuro(total[player.id] || 0)}</span>
         </div>`).join("")}
     </div>`;
-  list.innerHTML = overallSummary + state.games.map((game) => {
+  const historicalGames = state.games.filter((game) => game.dayId !== state.currentDay.id);
+  renderGameHistory(list, historicalGames, "Noch keine Spiele aus abgeschlossenen Spieltagen.", overallSummary);
+  renderClosedDays();
+}
+
+function renderGameHistory(list, games, emptyMessage, summary = "") {
+  list.innerHTML = summary + (games.length ? games.map((game) => {
     const date = new Date(game.createdAt).toLocaleString("de-DE");
     const name = { ruf: "Rufspiel", solo: "Solo", wenz: "Wenz", ramsch: "Ramsch" }[game.type];
     const details = Object.entries(game.changes).map(([id, cents]) =>
@@ -401,7 +403,7 @@ function renderHistory() {
         <button class="delete-game" type="button" data-delete-game="${game.id}">Löschen</button>
       </div>
     </div>`;
-  }).join("");
+  }).join("") : `<p class="hint">${emptyMessage}</p>`);
 
   list.querySelectorAll("[data-edit-game]").forEach((button) => {
     button.addEventListener("click", () => editGame(button.dataset.editGame));
@@ -409,6 +411,28 @@ function renderHistory() {
   list.querySelectorAll("[data-delete-game]").forEach((button) => {
     button.addEventListener("click", () => deleteGame(button.dataset.deleteGame));
   });
+}
+
+function renderClosedDays() {
+  const closed = document.querySelector("#closed-days");
+  if (!state.closedDays.length) {
+    closed.innerHTML = '<p class="hint">Noch keine Spieltage abgeschlossen.</p>';
+    return;
+  }
+  closed.innerHTML = state.closedDays.map((day) => {
+    const date = new Date(day.closedAt).toLocaleString("de-DE");
+    const details = state.players.map((player) => {
+      const cents = day.balances[player.id] || 0;
+      return `${escapeHtml(player.name)}: ${Accounting.formatEuro(cents)}`;
+    }).join("<br>");
+    return `<div class="history-row">
+      <div>
+        <strong>Spieltag ${escapeHtml(day.name)}</strong>
+        <div class="history-meta">${date} · ${day.gameCount} Spiele</div>
+        <div class="history-details">${details}</div>
+      </div>
+    </div>`;
+  }).join("");
 }
 
 function setGameTypeFields(type) {
@@ -750,25 +774,11 @@ function renderDay() {
         </div>`).join("")}`;
   }
 
-  const closed = document.querySelector("#closed-days");
-  if (!state.closedDays.length) {
-    closed.innerHTML = '<p class="hint">Noch keine Spieltage abgeschlossen.</p>';
-  } else {
-    closed.innerHTML = state.closedDays.map((day) => {
-      const date = new Date(day.closedAt).toLocaleString("de-DE");
-      const details = state.players.map((player) => {
-        const cents = day.balances[player.id] || 0;
-        return `${escapeHtml(player.name)}: ${Accounting.formatEuro(cents)}`;
-      }).join("<br>");
-      return `<div class="history-row">
-        <div>
-          <strong>Spieltag ${escapeHtml(day.name)}</strong>
-          <div class="history-meta">${date} · ${day.gameCount} Spiele</div>
-          <div class="history-details">${details}</div>
-        </div>
-      </div>`;
-    }).join("");
-  }
+  renderGameHistory(
+    document.querySelector("#day-history-list"),
+    games,
+    "Für diesen Spieltag wurden noch keine Spiele erfasst."
+  );
 }
 
 function initialize() {
