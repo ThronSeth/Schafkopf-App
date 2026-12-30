@@ -60,6 +60,8 @@ Anschließend meldet sich jeder Mitspieler mit seinem eigenen Spielrunden-Konto 
 ## Abrechnung
 
 - Grundwerte: Rufspiel 10 Cent, Solo 50 Cent, Wenz 30 Cent und Ramsch 10 Cent. Sie können für den jeweiligen Spieltag angepasst werden.
+- Spielfehler: 50 Cent pro Fehler, getrennt pro Spieler und Spieltag erfasst. Die Fehlerkosten fließen nicht in die Spielwertung ein.
+- In der Gesamthistorie werden Spieleinsätze und Fehlerstrafen je Spieler in getrennten Spalten angezeigt.
 - Rufspiel: beide Gewinner erhalten den Spielwert, beide Verlierer zahlen ihn.
 - Solo und Wenz: der Alleinspieler erhält bzw. zahlt dreimal den Spielwert; jeder Gegner erhält bzw. zahlt einmal.
 - Ramsch: der ausgewählte Verlierer zahlt dreimal den Spielwert; die drei anderen Spieler erhalten jeweils einmal.

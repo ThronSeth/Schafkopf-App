@@ -12,6 +12,7 @@ import {
 const Accounting = window.SchafkopfAccounting;
 const STORAGE_KEY = "schafkopf-app-v1";
 const GAME_BASES_VERSION = 2;
+const MISTAKE_COST_CENTS = 50;
 
 const defaults = {
   players: [],
@@ -40,9 +41,10 @@ function loadState() {
     state.gameBases = { ...defaults.gameBases, ...(stored.gameBases || {}) };
     state.closedDays = stored.closedDays || [];
     if (!state.currentDay) {
-      state.currentDay = { id: createId("day"), name: formatDayName(new Date()), openedAt: new Date().toISOString(), gameBases: { ...state.gameBases } };
+      state.currentDay = { id: createId("day"), name: formatDayName(new Date()), openedAt: new Date().toISOString(), gameBases: { ...state.gameBases }, mistakes: [] };
     }
     if (!state.currentDay.gameBases) state.currentDay.gameBases = { ...state.gameBases };
+    if (!Array.isArray(state.currentDay.mistakes)) state.currentDay.mistakes = [];
     state.games.forEach((game) => {
       if (!game.dayId) game.dayId = state.currentDay.id;
       if (game.baseCents == null) game.baseCents = state.gameBases[game.type] || 10;
@@ -124,8 +126,14 @@ function deletePlayer(id) {
     game.seats.includes(id) ||
     (game.changes && Object.hasOwn(game.changes, id))
   );
+  const hasMistakes = (state.currentDay.mistakes || []).some((mistake) => mistake.playerId === id) ||
+    state.closedDays.some((day) => (day.mistakes || []).some((mistake) => mistake.playerId === id));
   if (inGame) {
     alert("Spieler mit vorhandenen Spielen kann nicht gelöscht werden.");
+    return;
+  }
+  if (hasMistakes) {
+    alert("Spieler mit erfassten Spielfehlern kann nicht gelöscht werden.");
     return;
   }
   if (!confirm("Soll dieser Spieler gelöscht werden?")) return;
@@ -160,6 +168,12 @@ function allGamesBalances() {
     });
   });
   return result;
+}
+
+function allMistakes() {
+  const mistakes = [...(state.currentDay.mistakes || [])];
+  state.closedDays.forEach((day) => mistakes.push(...(day.mistakes || [])));
+  return mistakes;
 }
 
 function openView(name) {
@@ -370,14 +384,29 @@ function renderGameDaySummary() {
 function renderHistory() {
   const list = document.querySelector("#history-list");
   const total = allGamesBalances();
+  const mistakes = allMistakes();
   const overallSummary = `
     <div class="day-summary">
-      <strong>Gesamtkontostand über alle Spieltage und Spiele</strong>
-      ${state.players.map((player) => `
-        <div class="player-row">
-          <span>${escapeHtml(player.name)}</span>
-          <span class="amount ${(total[player.id] || 0) >= 0 ? "positive" : "negative"}">${Accounting.formatEuro(total[player.id] || 0)}</span>
-        </div>`).join("")}
+      <strong>Gesamtübersicht über alle Spieltage</strong>
+      <div class="balance-table">
+        <div class="balance-table-row balance-table-header">
+          <span>Spieler</span>
+          <span>Spieleinsätze</span>
+          <span>Fehlerstrafe</span>
+        </div>
+        ${state.players.map((player) => {
+          const gameBalance = total[player.id] || 0;
+          const errorStats = mistakeStats(mistakes, player.id);
+          return `<div class="balance-table-row">
+            <span>${escapeHtml(player.name)}</span>
+            <span class="amount ${(gameBalance >= 0) ? "positive" : "negative"}">${Accounting.formatEuro(gameBalance)}</span>
+            <span class="balance-error-total">
+              <span class="amount">${Accounting.formatEuro(errorStats.amountCents)}</span>
+              <span class="balance-error-count">${errorStats.count} Fehler</span>
+            </span>
+          </div>`;
+        }).join("")}
+      </div>
     </div>`;
   const historicalGames = state.games.filter((game) => game.dayId !== state.currentDay.id);
   renderGameHistory(list, historicalGames, "Noch keine Spiele aus abgeschlossenen Spieltagen.", overallSummary);
@@ -421,18 +450,52 @@ function renderClosedDays() {
   }
   closed.innerHTML = state.closedDays.map((day) => {
     const date = new Date(day.closedAt).toLocaleString("de-DE");
+    const dayMistakes = day.mistakes || [];
     const details = state.players.map((player) => {
       const cents = day.balances[player.id] || 0;
       return `${escapeHtml(player.name)}: ${Accounting.formatEuro(cents)}`;
     }).join("<br>");
+    const mistakeDetails = state.players.map((player) => {
+      const stats = mistakeStats(dayMistakes, player.id);
+      return stats.count
+        ? `${escapeHtml(player.name)}: ${stats.count} Fehler · ${Accounting.formatEuro(stats.amountCents)}`
+        : "";
+    }).filter(Boolean).join("<br>") || "Keine Spielfehler";
     return `<div class="history-row">
       <div>
         <strong>Spieltag ${escapeHtml(day.name)}</strong>
         <div class="history-meta">${date} · ${day.gameCount} Spiele</div>
         <div class="history-details">${details}</div>
+        <div class="history-details"><strong>Spielfehler separat:</strong><br>${mistakeDetails}</div>
       </div>
     </div>`;
   }).join("");
+}
+
+function mistakeStats(mistakes, playerId) {
+  const playerMistakes = mistakes.filter((mistake) => mistake.playerId === playerId);
+  return {
+    count: playerMistakes.length,
+    amountCents: playerMistakes.reduce((total, mistake) => total + (mistake.amountCents ?? MISTAKE_COST_CENTS), 0)
+  };
+}
+
+function renderMistakeTracking() {
+  const list = document.querySelector("#mistake-list");
+  const mistakes = state.currentDay.mistakes || [];
+  list.innerHTML = state.players.map((player) => {
+    const stats = mistakeStats(mistakes, player.id);
+    return `<div class="player-row mistake-row">
+      <div>
+        <strong>${escapeHtml(player.name)}</strong>
+        <div class="history-meta">${stats.count} Fehler · separat ${Accounting.formatEuro(stats.amountCents)}</div>
+      </div>
+      <div class="mistake-actions">
+        <button type="button" data-add-mistake="${escapeHtml(player.id)}" aria-label="Spielfehler erfassen">+ Fehler</button>
+        <button type="button" data-undo-mistake="${escapeHtml(player.id)}" aria-label="Letzten Spielfehler rückgängig machen"${stats.count ? "" : " disabled"}>Rückgängig</button>
+      </div>
+    </div>`;
+  }).join("") || '<p class="hint">Noch keine Spieler angelegt.</p>';
 }
 
 function setGameTypeFields(type) {
@@ -557,12 +620,14 @@ function normalizeCloudState(cloudState) {
       id: createId("day"),
       name: formatDayName(new Date()),
       openedAt: new Date().toISOString(),
-      gameBases: { ...normalized.gameBases }
+      gameBases: { ...normalized.gameBases },
+      mistakes: []
     };
   }
   if (!normalized.currentDay.gameBases) {
     normalized.currentDay.gameBases = { ...normalized.gameBases };
   }
+  if (!Array.isArray(normalized.currentDay.mistakes)) normalized.currentDay.mistakes = [];
   normalized.games.forEach((game) => {
     if (!game.dayId) game.dayId = normalized.currentDay.id;
     if (game.baseCents == null) game.baseCents = normalized.gameBases[game.type] || 10;
@@ -730,8 +795,9 @@ function saveBaseSettings() {
 
 function closeDay() {
   const games = currentDayGames();
-  if (!games.length) {
-    alert("Dieser Spieltag enthält noch keine Spiele.");
+  const mistakes = state.currentDay.mistakes || [];
+  if (!games.length && !mistakes.length) {
+    alert("Dieser Spieltag enthält noch keine Spiele oder Spielfehler.");
     return;
   }
   if (!confirm("Soll der aktuelle Spieltag geschlossen und als Gesamtübersicht gespeichert werden?")) return;
@@ -743,7 +809,8 @@ function closeDay() {
     closedAt: new Date().toISOString(),
     gameCount: games.length,
     balances: summary,
-    gameBases: { ...state.currentDay.gameBases }
+    gameBases: { ...state.currentDay.gameBases },
+    mistakes: structuredClone(mistakes)
   });
 
   const now = new Date();
@@ -751,7 +818,8 @@ function closeDay() {
     id: createId("day"),
     name: formatDayName(now),
     openedAt: now.toISOString(),
-    gameBases: { ...state.gameBases }
+    gameBases: { ...state.gameBases },
+    mistakes: []
   };
   saveState();
   openView("day");
@@ -779,6 +847,7 @@ function renderDay() {
     games,
     "Für diesen Spieltag wurden noch keine Spiele erfasst."
   );
+  renderMistakeTracking();
 }
 
 function initialize() {
@@ -788,7 +857,8 @@ function initialize() {
       id: createId("day"),
       name: formatDayName(new Date()),
       openedAt: new Date().toISOString(),
-      gameBases: { ...state.gameBases }
+      gameBases: { ...state.gameBases },
+      mistakes: []
     };
   }
 
@@ -805,6 +875,33 @@ function initialize() {
     updatePreview();
   });
   document.querySelector("#close-day-button").addEventListener("click", closeDay);
+  document.querySelector("#mistake-list").addEventListener("click", (event) => {
+    const addButton = event.target.closest("[data-add-mistake]");
+    if (addButton) {
+      state.currentDay.mistakes.push({
+        id: createId("mistake"),
+        playerId: addButton.dataset.addMistake,
+        createdAt: new Date().toISOString(),
+        amountCents: MISTAKE_COST_CENTS
+      });
+      saveState();
+      return;
+    }
+
+    const undoButton = event.target.closest("[data-undo-mistake]");
+    if (!undoButton) return;
+    const playerId = undoButton.dataset.undoMistake;
+    let index = -1;
+    for (let candidate = state.currentDay.mistakes.length - 1; candidate >= 0; candidate -= 1) {
+      if (state.currentDay.mistakes[candidate].playerId === playerId) {
+        index = candidate;
+        break;
+      }
+    }
+    if (index < 0 || !confirm(`Letzten Spielfehler von ${playerName(playerId)} rückgängig machen?`)) return;
+    state.currentDay.mistakes.splice(index, 1);
+    saveState();
+  });
   document.querySelector("#login-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const email = document.querySelector("#login-email").value.trim();

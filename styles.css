@@ -139,6 +139,21 @@ fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; }
 .day-settings label { display: grid; grid-template-columns: 1fr 72px; align-items: center; }
 .day-settings input { width: 72px; }
 .day-summary { margin-top: 14px; padding: 12px; background: #edf3eb; border-radius: 10px; }
+.balance-table { margin-top: 8px; }
+.balance-table-row {
+  display: grid;
+  grid-template-columns: minmax(64px, 1.05fr) minmax(76px, 1fr) minmax(82px, 1fr);
+  gap: 6px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.balance-table-row:last-child { border-bottom: 0; }
+.balance-table-header { color: #666; font-size: 12px; font-weight: 700; }
+.balance-table-row > span:nth-child(n+2) { text-align: right; }
+.balance-table-row .amount { font-size: 15px; }
+.balance-error-total { display: flex; flex-direction: column; align-items: flex-end; }
+.balance-error-count { color: #666; font-size: 11px; }
 
 .round-status {
   padding: 10px;
@@ -164,6 +179,9 @@ fieldset { border: 1px solid var(--line); border-radius: 10px; margin: 12px 0; }
   padding: 11px 0;
   border-bottom: 1px solid var(--line);
 }
+.mistake-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.mistake-actions button { min-height: 36px; padding: 5px 8px; font-size: 12px; }
+.mistake-actions button:disabled { opacity: .45; }
 .player-row:last-child, .history-row:last-child { border-bottom: 0; }
 .amount { font-size: 18px; font-weight: 850; font-variant-numeric: tabular-nums; }
 .positive { color: #18733c; }
