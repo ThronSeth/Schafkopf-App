@@ -1,4 +1,4 @@
-const CACHE = "schafkopf-v7";
+const CACHE = "schafkopf-v9";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +7,10 @@ const ASSETS = [
   "./app.js?v=game-entry-update",
   "./firebase-config.js",
   "./firebase-store.js",
-  "./manifest.webmanifest"
+  "./manifest.webmanifest",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+  "./icons/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", (event) => {

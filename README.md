@@ -48,6 +48,15 @@ Das Repository muss bei GitHub Free öffentlich sein. Die App-Dateien und Fireba
 
 Jeder Push auf `main` veröffentlicht automatisch die neue Version. Firebase CLI und ein laufender PC sind dafür nicht erforderlich.
 
+## Auf dem Smartphone installieren
+
+Jeder Mitspieler öffnet `https://thronseth.github.io/Schafkopf-App/` auf dem eigenen Smartphone und kann die App dann als Kachel zum Startbildschirm hinzufügen:
+
+- **Android (Chrome):** App öffnen, Menü `⋮` wählen und **„App installieren“** oder **„Zum Startbildschirm hinzufügen“** antippen.
+- **iPhone (Safari):** App öffnen, auf **Teilen** tippen, **„Zum Home-Bildschirm“** auswählen und **„Hinzufügen“** bestätigen. Die Installation muss über Safari erfolgen.
+
+Anschließend meldet sich jeder Mitspieler mit seinem eigenen Spielrunden-Konto an. Die Spielstände bleiben in Firebase und werden zwischen den Geräten synchronisiert.
+
 ## Abrechnung
 
 - Grundwerte: Rufspiel 10 Cent, Solo 50 Cent, Wenz 30 Cent und Ramsch 10 Cent. Sie können für den jeweiligen Spieltag angepasst werden.
