@@ -1,0 +1,63 @@
+# Schafkopf-Abrechnung
+
+Smartphone-optimierte Web-App mit Firebase-Anmeldung und gemeinsamer Firestore-Datenhaltung.
+
+## Lokaler Start
+
+```powershell
+cd "C:\Users\heine\OneDrive\Dokumente\Schafkopf App"
+py -m http.server 8080
+```
+
+Danach `http://localhost:8080` im Browser öffnen. Für die Firebase-Anmeldung müssen Authentication, Firestore-Regeln und mindestens ein Mitgliedskonto eingerichtet sein.
+
+## Firebase-Projekt einrichten
+
+1. In der Firebase Console E-Mail/Passwort-Anmeldung aktivieren.
+2. Eine Cloud-Firestore-Datenbank in einer europäischen Region anlegen.
+3. Unter **Authentication > Users** ein Konto pro Mitspieler hinzufügen. Die App bietet absichtlich keine öffentliche Registrierung.
+4. Für jedes Konto in Firestore einen Mitgliedseintrag anlegen:
+   - Pfad: `groups/schafkopf/members/{Firebase-UID}`
+   - Erstes Konto: Feld `role` (String) = `admin`
+   - Weitere Konten: Feld `role` (String) = `member`
+5. Firebase CLI installieren und anmelden:
+
+   ```powershell
+   npm install -g firebase-tools
+   firebase login
+   ```
+
+6. Im Projektordner veröffentlichen:
+
+   ```powershell
+   firebase deploy --only firestore:rules,hosting
+   ```
+
+Die Web-App-Konfiguration liegt in `firebase-config.js`. Diese Firebase-Client-Konfiguration ist öffentlich; die Firestore-Regeln schützen die Daten. Keine Service-Account-Schlüssel in die Web-App eintragen.
+
+Nach der ersten Anmeldung auf dem PC kann über **„Lokale Daten in Firebase übernehmen“** der bisherige Browserstand einmalig in die gemeinsame Runde importiert werden. Die übrigen Geräte melden sich danach mit ihren eigenen Konten an.
+
+## Kostenlos über GitHub Pages veröffentlichen
+
+Das Repository muss bei GitHub Free öffentlich sein. Die App-Dateien und Firebase-Client-Konfiguration sind dadurch öffentlich einsehbar; Spielerdaten bleiben durch Firebase Authentication und Firestore-Regeln geschützt.
+
+1. Ein öffentliches GitHub-Repository erstellen und die Projektdateien einschließlich `.github/workflows/deploy-pages.yml` hochladen.
+2. Unter **Settings > Pages** als Quelle **GitHub Actions** auswählen.
+3. Nach dem ersten erfolgreichen Workflow ist die App unter `https://<github-benutzername>.github.io/<repository-name>/` erreichbar.
+4. In Firebase unter **Authentication > Settings > Authorized domains** den Host `<github-benutzername>.github.io` eintragen.
+
+Jeder Push auf `main` veröffentlicht automatisch die neue Version. Firebase CLI und ein laufender PC sind dafür nicht erforderlich.
+
+## Abrechnung
+
+- Rufspiel: beide Gewinner erhalten den Spielwert, beide Verlierer zahlen ihn.
+- Solo und Wenz: der Alleinspieler erhält bzw. zahlt dreimal den Spielwert; jeder Gegner erhält bzw. zahlt einmal.
+- Ramsch: der ausgewählte Verlierer zahlt dreimal den Spielwert; die drei anderen Spieler erhalten jeweils einmal.
+- Laufende: jeweils 10 Cent Zusatz.
+- Klopfen und Schneider: jeweilige Verdopplung des Gesamtwerts.
+
+## Tests
+
+```powershell
+node accounting.test.js
+```

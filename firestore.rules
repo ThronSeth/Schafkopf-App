@@ -1,0 +1,44 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isMember(groupId) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid));
+    }
+
+    function isAdmin(groupId) {
+      return isMember(groupId)
+        && get(/databases/$(database)/documents/groups/$(groupId)/members/$(request.auth.uid)).data.role == "admin";
+    }
+
+    function canWriteGroupData(groupId) {
+      return isAdmin(groupId)
+        || (isMember(groupId)
+          && exists(/databases/$(database)/documents/groups/$(groupId)/meta/state));
+    }
+
+    match /groups/{groupId}/members/{userId} {
+      allow get: if request.auth != null
+        && (request.auth.uid == userId || isMember(groupId));
+      allow list: if isMember(groupId);
+      allow write: if false;
+    }
+
+    match /groups/{groupId}/meta/{documentId} {
+      allow read: if isMember(groupId);
+      allow create: if isAdmin(groupId);
+      allow update: if isMember(groupId);
+    }
+
+    match /groups/{groupId}/players/{playerId} {
+      allow read: if isMember(groupId);
+      allow write: if canWriteGroupData(groupId);
+    }
+
+    match /groups/{groupId}/games/{gameId} {
+      allow read: if isMember(groupId);
+      allow write: if canWriteGroupData(groupId);
+    }
+  }
+}

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#12372a">
+  <title>Schafkopf-Abrechnung</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">Spielrunde</p>
+      <h1>Schafkopf</h1>
+    </div>
+    <button id="new-round-button" class="icon-button hidden" type="button" title="Neue Runde">+</button>
+  </header>
+
+  <section id="auth-panel" class="card auth-panel">
+    <h2>Mit Spielrunde verbinden</h2>
+    <p id="cloud-status" class="round-status">Bitte mit deinem Spielrunden-Konto anmelden.</p>
+    <form id="login-form">
+      <label>
+        E-Mail
+        <input id="login-email" type="email" autocomplete="username" required>
+      </label>
+      <label>
+        Passwort
+        <input id="login-password" type="password" autocomplete="current-password" required>
+      </label>
+      <button class="primary" type="submit">Anmelden</button>
+    </form>
+    <button id="sign-out-button" class="secondary hidden" type="button">Abmelden</button>
+    <button id="import-local-button" class="secondary hidden" type="button">Lokale Daten in Firebase übernehmen</button>
+  </section>
+
+  <main id="app-shell" class="hidden">
+    <nav class="tabs" aria-label="Bereiche">
+      <button class="tab active" data-view="game" type="button">Spiel erfassen</button>
+      <button class="tab" data-view="history" type="button">Historie</button>
+      <button class="tab" data-view="day" type="button">Spieltag</button>
+      <button class="tab" data-view="players" type="button">Spieler</button>
+    </nav>
+
+    <section id="game-view" class="view active">
+      <div class="card">
+        <h2>Spiel erfassen</h2>
+        <div id="round-status" class="round-status"></div>
+        <form id="game-form">
+          <label>
+            Spielart
+            <select id="game-type" required>
+              <option value="ruf">Rufspiel</option>
+              <option value="solo">Solo</option>
+              <option value="wenz">Wenz</option>
+              <option value="ramsch">Ramsch</option>
+            </select>
+          </label>
+
+          <div id="solo-fields" class="conditional hidden">
+            <label>
+              Alleinspieler
+              <select id="solo-player"></select>
+            </label>
+            <label>
+              Ergebnis
+              <select id="solo-result">
+                <option value="won">Gewonnen</option>
+                <option value="lost">Verloren</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="ruf-fields" class="conditional">
+            <fieldset>
+              <legend>Gewinnerteam</legend>
+              <div id="winner-team" class="seat-grid"></div>
+            </fieldset>
+            <p class="hint">Die beiden nicht ausgewählten Spieler bilden das Verliererteam.</p>
+          </div>
+
+          <div id="ramsch-fields" class="conditional hidden">
+            <label>
+              Verlierer / höchster Einzelverlust
+              <select id="ramsch-loser"></select>
+            </label>
+          </div>
+
+          <div id="seats" class="seats">
+            <h3>Runde (4 Spieler)</h3>
+            <div id="seat-grid" class="seat-grid"></div>
+          </div>
+
+          <fieldset>
+            <legend>Zuschläge</legend>
+            <div class="surcharge-grid">
+              <label>
+                Anzahl Klopfen
+                <input id="klopfen" type="number" min="0" max="10" value="0" inputmode="numeric">
+              </label>
+              <label>
+                Laufende
+                <input id="laufende" type="number" min="0" max="20" value="0" inputmode="numeric">
+              </label>
+            </div>
+            <label class="check-row">
+              <input id="schneider" type="checkbox">
+              <span>Schneider / Verdopplung</span>
+            </label>
+          </fieldset>
+
+          <div id="game-preview" class="preview"></div>
+          <button id="save-game-button" class="primary" type="submit">Spiel speichern</button>
+        </form>
+        <div id="game-day-summary" class="day-summary"></div>
+        <button id="close-day-button" class="secondary" type="button">Spieltag schließen</button>
+      </div>
+    </section>
+
+    <section id="history-view" class="view">
+      <div class="card">
+        <h2>Spielhistorie</h2>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </section>
+
+    <section id="day-view" class="view">
+      <div class="card">
+        <h2>Aktueller Spieltag</h2>
+        <div id="day-settings" class="day-settings">
+          <label>Rufspiel <input id="base-ruf" type="number" min="1" value="10" inputmode="numeric"> Cent</label>
+          <label>Solo <input id="base-solo" type="number" min="1" value="10" inputmode="numeric"> Cent</label>
+          <label>Ramsch <input id="base-ramsch" type="number" min="1" value="10" inputmode="numeric"> Cent</label>
+          <label>Wenz <input id="base-wenz" type="number" min="1" value="10" inputmode="numeric"> Cent</label>
+        </div>
+        <button id="save-bases-button" class="primary" type="button">Gewinnsätze speichern</button>
+        <div id="day-summary" class="day-summary"></div>
+        <h3>Abgeschlossene Spieltage</h3>
+        <div id="closed-days" class="history-list"></div>
+      </div>
+    </section>
+
+    <section id="players-view" class="view">
+      <div class="card">
+        <h2>Spieler verwalten</h2>
+        <form id="player-form" class="inline-form">
+          <input id="player-name" type="text" maxlength="30" placeholder="Name" required>
+          <button type="submit">Hinzufügen</button>
+        </form>
+        <div id="player-list" class="player-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="accounting.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
