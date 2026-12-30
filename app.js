@@ -72,7 +72,7 @@ function saveState() {
     cloudBaseline = intendedState;
     setCloudStatus("Mit Firebase verbunden · synchronisiert");
   }).catch((error) => {
-    setCloudStatus(`Synchronisierung fehlgeschlagen: ${error.message}`);
+    showCloudError(`Synchronisierung fehlgeschlagen: ${error.message}`);
   }).finally(async () => {
     cloudWritesPending -= 1;
     if (cloudWritesPending === 0 && pendingCloudRefresh) {
@@ -507,6 +507,11 @@ function setCloudStatus(message) {
   document.querySelector("#cloud-status").textContent = message;
 }
 
+function showCloudError(message) {
+  setCloudStatus(message);
+  document.querySelector("#auth-panel").classList.remove("hidden");
+}
+
 function normalizeCloudState(cloudState) {
   const normalized = {
     ...structuredClone(defaults),
@@ -546,7 +551,7 @@ async function refreshCloudState() {
     const remote = await loadCloudState(auth.currentUser.uid);
     if (remote.hasData) applyCloudState(remote.state);
   } catch (error) {
-    setCloudStatus(`Daten konnten nicht aktualisiert werden: ${error.message}`);
+    showCloudError(`Daten konnten nicht aktualisiert werden: ${error.message}`);
   }
 }
 
@@ -560,7 +565,7 @@ function beginCloudWatch() {
     applyCloudState(remoteState);
     setCloudStatus("Mit Firebase verbunden · synchronisiert");
   }, (error) => {
-    setCloudStatus(`Live-Synchronisierung fehlgeschlagen: ${error.message}`);
+    showCloudError(`Live-Synchronisierung fehlgeschlagen: ${error.message}`);
   });
 }
 
@@ -578,7 +583,9 @@ async function handleAuthChange(user) {
   const signOutButton = document.querySelector("#sign-out-button");
   const importButton = document.querySelector("#import-local-button");
   const newRoundButton = document.querySelector("#new-round-button");
+  const authPanel = document.querySelector("#auth-panel");
   if (!user) {
+    authPanel.classList.remove("hidden");
     appShell.classList.add("hidden");
     loginForm.classList.remove("hidden");
     signOutButton.classList.add("hidden");
@@ -589,7 +596,8 @@ async function handleAuthChange(user) {
   }
 
   loginForm.classList.add("hidden");
-  signOutButton.classList.remove("hidden");
+  signOutButton.classList.add("hidden");
+  authPanel.classList.remove("hidden");
   newRoundButton.classList.add("hidden");
   appShell.classList.add("hidden");
   importButton.classList.add("hidden");
@@ -605,6 +613,7 @@ async function handleAuthChange(user) {
       cloudReady = true;
       importButton.classList.add("hidden");
       setCloudStatus("Mit Firebase verbunden · synchronisiert");
+      authPanel.classList.add("hidden");
       beginCloudWatch();
     } else {
       cloudBaseline = normalizeCloudState(remote.state);
@@ -626,7 +635,7 @@ async function handleAuthChange(user) {
     }
   } catch (error) {
     if (auth.currentUser?.uid !== user.uid) return;
-    setCloudStatus(error.message);
+    showCloudError(error.message);
   }
 }
 
@@ -643,9 +652,10 @@ async function importLocalData() {
     document.querySelector("#app-shell").classList.remove("hidden");
     document.querySelector("#new-round-button").classList.remove("hidden");
     setCloudStatus("Daten übernommen · mit Firebase verbunden");
+    document.querySelector("#auth-panel").classList.add("hidden");
     beginCloudWatch();
   } catch (error) {
-    setCloudStatus(`Import fehlgeschlagen: ${error.message}`);
+    showCloudError(`Import fehlgeschlagen: ${error.message}`);
   } finally {
     button.disabled = false;
   }
@@ -762,14 +772,14 @@ function initialize() {
       await signIn(email, password);
       document.querySelector("#login-password").value = "";
     } catch (error) {
-      setCloudStatus(`Anmeldung fehlgeschlagen: ${error.message}`);
+      showCloudError(`Anmeldung fehlgeschlagen: ${error.message}`);
     }
   });
   document.querySelector("#sign-out-button").addEventListener("click", async () => {
     try {
       await signOutCurrentUser();
     } catch (error) {
-      setCloudStatus(`Abmelden fehlgeschlagen: ${error.message}`);
+      showCloudError(`Abmelden fehlgeschlagen: ${error.message}`);
     }
   });
   document.querySelector("#import-local-button").addEventListener("click", importLocalData);
@@ -800,12 +810,12 @@ function initialize() {
 
   renderAll();
   observeAuth(handleAuthChange, (error) => {
-    setCloudStatus(`Firebase-Anmeldung fehlgeschlagen: ${error.message}`);
+    showCloudError(`Firebase-Anmeldung fehlgeschlagen: ${error.message}`);
   });
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch((error) => {
-      setCloudStatus(`Offline-Funktion konnte nicht aktiviert werden: ${error.message}`);
+      showCloudError(`Offline-Funktion konnte nicht aktiviert werden: ${error.message}`);
     });
   }
 }
