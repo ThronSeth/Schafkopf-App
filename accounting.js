@@ -12,14 +12,15 @@
   }
 
   function calculateGame(input) {
-    const laufende = Math.max(0, Number.parseInt(input.laufende || 0, 10) || 0);
+    const laufende = Math.min(6, Math.max(0, Number.parseInt(input.laufende || 0, 10) || 0));
+    const schneiderCount = Math.max(0, Number.parseInt(input.schneiderCount || 0, 10) || 0);
     const baseCents = Math.max(1, Number.parseInt(input.baseCents || BASE_CENTS, 10) || BASE_CENTS);
     let cents = baseCents + laufende * BASE_CENTS;
+    cents += schneiderCount * BASE_CENTS;
     const klopfen = input.klopfen === true
       ? 1
       : Math.max(0, Number.parseInt(input.klopfen || 0, 10) || 0);
     for (let index = 0; index < klopfen; index += 1) cents *= 2;
-    if (input.schneider) cents *= 2;
 
     const seats = input.seats;
     if (!seats || seats.length !== 4 || new Set(seats).size !== 4) {

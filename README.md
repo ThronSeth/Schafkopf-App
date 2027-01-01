@@ -65,8 +65,8 @@ Anschließend meldet sich jeder Mitspieler mit seinem eigenen Spielrunden-Konto 
 - Rufspiel: beide Gewinner erhalten den Spielwert, beide Verlierer zahlen ihn.
 - Solo und Wenz: der Alleinspieler erhält bzw. zahlt dreimal den Spielwert; jeder Gegner erhält bzw. zahlt einmal.
 - Ramsch: der ausgewählte Verlierer zahlt dreimal den Spielwert; die drei anderen Spieler erhalten jeweils einmal.
-- Laufende: jeweils 10 Cent Zusatz.
-- Klopfen und Schneider: jeweilige Verdopplung des Gesamtwerts.
+- Laufende sowie Schneider/Schwarz: jeweils 10 Cent Zusatz pro Anzahl.
+- Verdopplungen (Klopfen etc.) verdoppeln den bis dahin errechneten Spielwert pro Anzahl.
 
 ## Tests
 

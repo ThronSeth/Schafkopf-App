@@ -32,10 +32,37 @@ const factors = Accounting.calculateGame({
   result: "won",
   laufende: 2,
   klopfen: 1,
-  schneider: true
+  schneiderCount: 1
 });
-assert.equal(factors.cents, 120);
+assert.equal(factors.cents, 80);
 assert.equal(Object.values(factors.changes).reduce((sum, value) => sum + value, 0), 0);
+
+const multipleSchneider = Accounting.calculateGame({
+  type: "ruf",
+  seats,
+  winners: ["a", "b"],
+  schneiderCount: 3
+});
+assert.equal(multipleSchneider.cents, 40);
+
+const cappedLaufende = Accounting.calculateGame({
+  type: "ruf",
+  seats,
+  winners: ["a", "b"],
+  laufende: 7
+});
+assert.equal(cappedLaufende.cents, 70);
+
+const schneiderBeforeDoubling = Accounting.calculateGame({
+  type: "ruf",
+  seats,
+  winners: ["a", "b"],
+  baseCents: 30,
+  schneiderCount: 2,
+  klopfen: 1
+});
+assert.equal(schneiderBeforeDoubling.cents, 100);
+assert.deepEqual(schneiderBeforeDoubling.changes, { a: 100, b: 100, c: -100, d: -100 });
 
 const configuredBase = Accounting.calculateGame({
   type: "ruf",

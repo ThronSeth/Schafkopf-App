@@ -297,7 +297,7 @@ function collectGameInput() {
     ramschLoser: document.querySelector("#ramsch-loser").value,
     klopfen: Number(document.querySelector("#klopfen").value),
     laufende: Number(document.querySelector("#laufende").value),
-    schneider: document.querySelector("#schneider").checked,
+    schneiderCount: Number(document.querySelector("#schneider-count").value),
     baseCents: editedGame?.baseCents || state.currentDay.gameBases[type]
   };
 }
@@ -323,7 +323,7 @@ function saveGame(event) {
       seats: input.seats,
       klopfen: input.klopfen,
       laufende: input.laufende,
-      schneider: input.schneider,
+      schneiderCount: input.schneiderCount,
       winners: input.winners,
       soloPlayer: input.soloPlayer,
       result: input.result,
@@ -342,6 +342,7 @@ function saveGame(event) {
     }
     document.querySelector("#klopfen").value = "0";
     document.querySelector("#laufende").value = "0";
+    document.querySelector("#schneider-count").value = "0";
     refreshClosedDaySummaries();
     saveState();
   } catch (error) {
@@ -535,7 +536,7 @@ function editGame(gameId) {
 
   document.querySelector("#klopfen").value = String(game.klopfen || 0);
   document.querySelector("#laufende").value = String(game.laufende || 0);
-  document.querySelector("#schneider").checked = Boolean(game.schneider);
+  document.querySelector("#schneider-count").value = String(game.schneiderCount ?? (game.schneider ? 1 : 0));
   document.querySelector("#save-game-button").textContent = "Änderungen speichern";
   openView("game");
   updatePreview();
@@ -940,7 +941,12 @@ function initialize() {
     updatePreview();
   });
 
-  ["#klopfen", "#laufende", "#schneider", "#solo-result"].forEach((selector) => {
+  document.querySelector("#laufende").addEventListener("input", (event) => {
+    const input = event.target;
+    if (input.value !== "" && Number(input.value) > 6) input.value = "6";
+    updatePreview();
+  });
+  ["#klopfen", "#schneider-count", "#solo-result"].forEach((selector) => {
     document.querySelector(selector).addEventListener("input", updatePreview);
   });
   document.querySelector("#winner-team").addEventListener("change", updatePreview);
