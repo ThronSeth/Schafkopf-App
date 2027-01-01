@@ -26,9 +26,10 @@ const gamesRef = collection(db, groupPath, "games");
 
 const emptyState = () => ({
   players: [],
-  round: { id: null, seatIds: [] },
+  round: { id: null, eveningPlayerIds: [], seatIds: [], dealerId: null },
   games: [],
   gameBases: { ruf: 10, solo: 50, ramsch: 10, wenz: 30 },
+  bockRules: null,
   gameBasesVersion: 1,
   currentDay: null,
   closedDays: []
@@ -100,6 +101,7 @@ export async function saveCloudChanges(previous, next) {
   const metadata = {
     round: next.round,
     gameBases: next.gameBases,
+    bockRules: next.bockRules || null,
     gameBasesVersion: next.gameBasesVersion,
     currentDay: next.currentDay,
     closedDays: next.closedDays
@@ -107,6 +109,7 @@ export async function saveCloudChanges(previous, next) {
   const previousMetadata = {
     round: previous.round,
     gameBases: previous.gameBases,
+    bockRules: previous.bockRules || null,
     gameBasesVersion: previous.gameBasesVersion,
     currentDay: previous.currentDay,
     closedDays: previous.closedDays
@@ -167,6 +170,7 @@ export async function importLocalState(localState) {
       data: {
         round: localState.round,
         gameBases: localState.gameBases,
+        bockRules: localState.bockRules || null,
         gameBasesVersion: localState.gameBasesVersion,
         currentDay: localState.currentDay,
         closedDays: localState.closedDays
