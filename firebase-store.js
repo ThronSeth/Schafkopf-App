@@ -15,6 +15,7 @@ import {
   writeBatch
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 import { firebaseConfig, groupId } from "./firebase-config.js";
+import { sortGamesNewestFirst } from "./persistence.js";
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -26,21 +27,38 @@ const gamesRef = collection(db, groupPath, "games");
 
 const emptyState = () => ({
   players: [],
-  round: { id: null, seatIds: [] },
+  round: { id: null, eveningPlayerIds: [], seatIds: [], dealerId: null },
   games: [],
   gameBases: { ruf: 10, solo: 50, ramsch: 10, wenz: 30 },
+  bockRules: null,
   gameBasesVersion: 1,
   currentDay: null,
   closedDays: []
 });
 
+function buildMetadata(source) {
+  const base = emptyState();
+  const safe = source || {};
+  return {
+    round: safe.round ?? base.round,
+    gameBases: safe.gameBases ?? base.gameBases,
+    bockRules: safe.bockRules ?? null,
+    gameBasesVersion: safe.gameBasesVersion ?? base.gameBasesVersion,
+    currentDay: safe.currentDay ?? null,
+    closedDays: Array.isArray(safe.closedDays) ? safe.closedDays : []
+  };
+}
+
 function fromSnapshots(metadataSnapshot, playersSnapshot, gamesSnapshot) {
   const metadata = metadataSnapshot.exists() ? metadataSnapshot.data() : {};
+  const games = sortGamesNewestFirst(
+    gamesSnapshot.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() }))
+  );
   return {
     ...emptyState(),
     ...metadata,
     players: playersSnapshot.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() })),
-    games: gamesSnapshot.docs.map((snapshot) => ({ id: snapshot.id, ...snapshot.data() }))
+    games
   };
 }
 
@@ -97,20 +115,8 @@ function equal(left, right) {
 }
 
 export async function saveCloudChanges(previous, next) {
-  const metadata = {
-    round: next.round,
-    gameBases: next.gameBases,
-    gameBasesVersion: next.gameBasesVersion,
-    currentDay: next.currentDay,
-    closedDays: next.closedDays
-  };
-  const previousMetadata = {
-    round: previous.round,
-    gameBases: previous.gameBases,
-    gameBasesVersion: previous.gameBasesVersion,
-    currentDay: previous.currentDay,
-    closedDays: previous.closedDays
-  };
+  const metadata = buildMetadata(next);
+  const previousMetadata = buildMetadata(previous);
 
   const operations = [];
   const addOperation = (type, reference, data) => operations.push({ type, reference, data });
@@ -160,17 +166,11 @@ export async function importLocalState(localState) {
   }
 
   const operations = [
-    ...localState.players.map((item) => ({ reference: doc(playersRef, item.id), data: item })),
-    ...localState.games.map((item) => ({ reference: doc(gamesRef, item.id), data: item })),
+    ...(localState.players || []).map((item) => ({ reference: doc(playersRef, item.id), data: item })),
+    ...(localState.games || []).map((item) => ({ reference: doc(gamesRef, item.id), data: item })),
     {
       reference: metadataRef,
-      data: {
-        round: localState.round,
-        gameBases: localState.gameBases,
-        gameBasesVersion: localState.gameBasesVersion,
-        currentDay: localState.currentDay,
-        closedDays: localState.closedDays
-      }
+      data: buildMetadata(localState)
     }
   ];
 
