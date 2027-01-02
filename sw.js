@@ -1,11 +1,11 @@
-const CACHE = "schafkopf-v24";
+const CACHE = "schafkopf-v25";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
   "./accounting.js",
   "./persistence.js",
-  "./app.js?v=contextual-ux-9",
+  "./app.js?v=contextual-ux-10",
   "./firebase-config.js",
   "./firebase-store.js",
   "./manifest.webmanifest",

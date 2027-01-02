@@ -28,7 +28,8 @@ jobs:
       - name: Prepare static app files
         run: |
           mkdir site
-          cp index.html styles.css app.js accounting.js firebase-config.js firebase-store.js manifest.webmanifest sw.js site/
+          cp index.html styles.css app.js accounting.js persistence.js firebase-config.js firebase-store.js manifest.webmanifest sw.js site/
+          cp -r icons site/
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
