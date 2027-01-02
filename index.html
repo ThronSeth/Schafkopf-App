@@ -24,6 +24,11 @@
     </div>
   </header>
 
+  <div id="local-test-banner" class="local-test-banner hidden" role="status">
+    <span><strong>Lokal-Testmodus</strong> · nur Browser-Speicher (keine Prod-DB)</span>
+    <button id="reset-local-test-button" class="mini-pill" type="button">Zurücksetzen</button>
+  </div>
+
   <section id="auth-panel" class="card auth-panel">
     <h2>Mit Spielrunde verbinden</h2>
     <p id="cloud-status" class="round-status">Bitte mit deinem Spielrunden-Konto anmelden.</p>
@@ -53,12 +58,21 @@
     <section id="game-view" class="view active">
       <div id="bock-toast" class="bock-toast hidden" role="status" aria-live="polite"></div>
 
+      <!-- Hinweis, solange kein Spieltag gestartet wurde -->
+      <div id="no-day-card" class="card empty-day-card hidden">
+        <span class="section-kicker">Kein aktiver Spieltag</span>
+        <h2>Erst Spieltag starten</h2>
+        <p class="hint">Spiele können erst erfasst werden, wenn ein Spieltag mit Spielern, Datum und optionalem Kommentar erstellt und gestartet wurde.</p>
+        <button id="game-start-day-button" class="primary" type="button">Neuen Spieltag starten</button>
+      </div>
+
       <!-- Visueller 4er-Tisch im Uhrzeigersinn -->
       <div id="table-bar-card" class="card table-card">
         <div class="section-head compact-head">
           <div>
             <span class="section-kicker">Aktiver Tisch</span>
             <strong id="table-summary-title">Spielabend einrichten</strong>
+            <div id="table-day-comment" class="day-comment-line hidden"></div>
           </div>
           <div class="table-head-actions">
             <button id="rotate-dealer-button" class="mini-pill hidden" type="button" title="Geber um einen Platz im Uhrzeigersinn weitergeben">Geber ↻</button>
@@ -210,19 +224,27 @@
           <div id="knocker-grid" class="tap-grid four-grid"></div>
           <div id="legacy-klopfen-note" class="legacy-note hidden"></div>
 
-          <!-- Kompakte Progressive-Disclosure-Zeile für Schneider & Laufende -->
-          <div id="step-extras" class="extras-compact-row">
-            <div class="extras-compact-info">
-              <span class="extras-compact-label">Zuschläge</span>
-              <div id="extras-summary-pills" class="extras-summary-pills"></div>
+          <!-- Direkt verfügbare Zuschläge: Schneider / Schwarz & Laufende -->
+          <div id="step-extras" class="extras-inline-block">
+            <div class="sub-block">
+              <span class="field-label">Schneider / Schwarz</span>
+              <div id="schneider-grid" class="segmented-grid three-cols">
+                <button class="seg-btn" type="button" data-schneider="0" aria-pressed="true">Normal</button>
+                <button class="seg-btn" type="button" data-schneider="1" aria-pressed="false">Schneider <small>+10 ct</small></button>
+                <button class="seg-btn" type="button" data-schneider="2" aria-pressed="false">Schwarz <small>+20 ct</small></button>
+              </div>
             </div>
-            <button id="open-extras-sheet-button" class="mini-pill accent" type="button">Schneider / Lauf.</button>
+            <div class="sub-block">
+              <span class="field-label">Laufende <span id="laufende-hint" class="label-note">(+10 ct je Laufendem)</span></span>
+              <div id="laufende-grid" class="laufende-grid"></div>
+            </div>
           </div>
         </div>
 
-        <!-- Sticky Daumenzone: Live-Abrechnung, Undo & Speichern -->
+        <!-- Sticky Daumenzone: Aktive Spieler-Hotkeys, Live-Abrechnung, Undo & Speichern -->
         <div id="sticky-save-bar" class="sticky-save-bar">
           <div class="sticky-inner">
+            <div id="sticky-player-hotkeys" class="sticky-player-hotkeys" aria-label="Schnellaktionen der aktiven Spieler"></div>
             <div class="sticky-top">
               <div id="game-preview-tags" class="preview-tags"></div>
               <div id="game-preview-value" class="preview-value">0,10 €</div>
@@ -231,30 +253,82 @@
             <div class="sticky-actions">
               <button id="undo-last-game-button" class="thumb-secondary" type="button" title="Letztes Spiel rückgängig machen" disabled>↺ Undo</button>
               <button id="save-game-button" class="primary save-btn" type="submit">Spiel speichern</button>
-              <button id="open-extras-quick-button" class="thumb-secondary" type="button" title="Schneider &amp; Laufende öffnen">Extras</button>
             </div>
           </div>
         </div>
       </form>
 
-      <div class="card">
+      <div id="game-day-summary-card" class="card">
         <div id="game-day-summary" class="day-summary inline-summary"></div>
       </div>
     </section>
 
     <section id="history-view" class="view">
       <div class="card">
-        <h2>Spielhistorie</h2>
-        <div id="history-list" class="history-list"></div>
-        <h3>Abgeschlossene Spieltage</h3>
-        <div id="closed-days" class="history-list"></div>
+        <div class="section-head compact-head">
+          <div>
+            <span class="section-kicker">Alle Spieltage</span>
+            <h2 style="margin:0;">Gesamtübersicht</h2>
+          </div>
+        </div>
+        <div id="history-overall"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head compact-head">
+          <div>
+            <span class="section-kicker">Verlauf</span>
+            <h2 style="margin:0;">Abgeschlossene Spieltage</h2>
+          </div>
+        </div>
+        <div id="closed-days"></div>
+      </div>
+
+      <div class="card">
+        <div class="table-toolbar" style="margin-top:0;">
+          <div>
+            <span class="section-kicker">Einzelspiele</span>
+            <h2 style="margin:0;">Spiele-Archiv</h2>
+          </div>
+          <div class="toolbar-actions">
+            <span id="history-count-pill" class="day-meta-pill">0 Spiele</span>
+            <button id="history-reset-filters" class="mini-pill hidden" type="button">Filter zurücksetzen</button>
+            <button id="history-toggle-details" class="mini-pill" type="button" aria-pressed="false">Alle Details</button>
+          </div>
+        </div>
+        <div id="history-filters" class="filter-bar">
+          <select id="history-filter-day" class="filter-select" aria-label="Nach Spieltag filtern"></select>
+          <select id="history-filter-type" class="filter-select" aria-label="Nach Spielart filtern">
+            <option value="all">Alle Spielarten</option>
+            <option value="ruf">Rufspiel</option>
+            <option value="solo">Farbsolo</option>
+            <option value="wenz">Wenz</option>
+            <option value="ramsch">Ramsch</option>
+          </select>
+          <select id="history-filter-player" class="filter-select" aria-label="Nach Spieler filtern"></select>
+        </div>
+        <div id="history-list"></div>
       </div>
     </section>
 
     <section id="day-view" class="view">
       <div class="card">
-        <h2>Aktueller Spieltag</h2>
-        <div id="day-settings" class="day-settings">
+        <div id="no-active-day-block" class="empty-day-inline hidden">
+          <span class="section-kicker">Kein aktiver Spieltag</span>
+          <h2>Neuen Spieltag starten</h2>
+          <p class="hint">Wähle die Spieler für den Spieltag aus, bestätige oder ändere das Datum und ergänze optional einen Kommentar.</p>
+          <button id="day-start-day-button" class="primary" type="button">Neuen Spieltag starten</button>
+        </div>
+
+        <div id="active-day-content">
+          <div class="section-head">
+            <div>
+              <span class="section-kicker">Aktiver Spieltag</span>
+              <h2 id="active-day-title" style="margin:0;">Aktueller Spieltag</h2>
+              <p id="active-day-comment" class="day-comment-line hidden"></p>
+            </div>
+          </div>
+          <div id="day-settings" class="day-settings">
           <label>Rufspiel <input id="base-ruf" type="number" min="1" value="10" inputmode="numeric"> Cent</label>
           <label>Solo <input id="base-solo" type="number" min="1" value="50" inputmode="numeric"> Cent</label>
           <label>Wenz <input id="base-wenz" type="number" min="1" value="30" inputmode="numeric"> Cent</label>
@@ -286,12 +360,36 @@
         <p class="hint">50 Cent pro Fehler. Die Kosten werden separat gezählt und fließen nicht in die Spielwertung ein.</p>
         <div id="mistake-list" class="mistake-list"></div>
         <button id="close-day-button" class="secondary" type="button">Spieltag schließen</button>
-        <h3>Spiele dieses Spieltags</h3>
-        <div id="day-history-list" class="history-list"></div>
+        <div class="table-toolbar" style="margin-top: 18px;">
+          <h3 style="margin:0;">Spiele dieses Spieltags</h3>
+          <button id="day-toggle-details" class="mini-pill" type="button" aria-pressed="false">Alle Details</button>
+        </div>
+        <div id="day-history-list"></div>
+        </div>
       </div>
     </section>
 
     <section id="players-view" class="view">
+      <div id="player-stats-card" class="card">
+        <div class="section-head compact-head">
+          <div>
+            <span class="section-kicker">Auswertung</span>
+            <h2 style="margin:0;">Persönliche Spieler-Statistik</h2>
+          </div>
+        </div>
+        <div class="stats-header-controls">
+          <div id="stats-player-chips" class="chip-row" aria-label="Spieler auswählen"></div>
+          <div id="stats-scope-row" class="stats-scope-row">
+            <div id="stats-scope-grid" class="segmented-grid two-cols" style="flex: 1 1 220px;">
+              <button class="seg-btn" type="button" data-stats-scope="all" aria-pressed="true">Alle Spieltage</button>
+              <button class="seg-btn" type="button" data-stats-scope="currentDay" aria-pressed="false">Aktueller Spieltag</button>
+            </div>
+            <select id="stats-day-select" class="filter-select" aria-label="Einzelnen Spieltag wählen"></select>
+          </div>
+        </div>
+        <div id="player-stats-content"></div>
+      </div>
+
       <div class="card">
         <h2>Spieler verwalten</h2>
         <form id="player-form" class="inline-form">
@@ -302,6 +400,50 @@
       </div>
     </section>
   </main>
+
+  <!-- Bottom Sheet 0: Neuen Spieltag erstellen & starten -->
+  <dialog id="start-day-sheet" class="bottom-sheet" aria-label="Neuen Spieltag starten">
+    <div class="sheet-handle-zone" data-close-sheet="start-day-sheet"><span class="sheet-handle"></span></div>
+    <div class="sheet-body">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Neuer Spieltag</span>
+          <h2>Spieltag erstellen</h2>
+        </div>
+        <button id="close-start-day-button" class="mini-pill" type="button">Abbrechen</button>
+      </div>
+
+      <div class="day-create-fields">
+        <label class="field-stack">
+          <span class="field-label">Datum</span>
+          <input id="start-day-date" type="date" required>
+        </label>
+        <label class="field-stack">
+          <span class="field-label">Kommentar <span class="label-note">(optional)</span></span>
+          <input id="start-day-comment" type="text" maxlength="140" placeholder="z. B. Kellerrunde bei Max, Stammtisch …">
+        </label>
+      </div>
+
+      <div class="sub-block">
+        <div class="section-head compact-head">
+          <span class="field-label" style="margin:0;">Spieler für den Spieltag <span class="label-note">(mind. 4)</span></span>
+          <button id="start-day-reuse-players" class="mini-pill accent hidden" type="button">Letzte Runde</button>
+        </div>
+        <form id="start-day-quick-player-form" class="inline-form">
+          <input id="start-day-quick-player-name" type="text" maxlength="30" placeholder="Neuen Spieler direkt anlegen …" required>
+          <button type="submit">+ Anlegen</button>
+        </form>
+        <div id="start-day-player-grid" class="tap-grid players-grid"></div>
+      </div>
+
+      <div id="start-day-dealer-block" class="dealer-picker hidden">
+        <span class="field-label">Erster Geber</span>
+        <div id="start-day-dealer-grid" class="chip-row"></div>
+      </div>
+
+      <button id="confirm-start-day-button" class="primary" type="button" disabled>Noch 4 Spieler auswählen</button>
+    </div>
+  </dialog>
 
   <!-- Bottom Sheet 1: Tisch & Spielabend einrichten -->
   <dialog id="table-sheet" class="bottom-sheet" aria-label="Spielabend &amp; Tisch einrichten">
@@ -328,34 +470,7 @@
     </div>
   </dialog>
 
-  <!-- Bottom Sheet 2: Schneider / Schwarz & Laufende -->
-  <dialog id="extras-sheet" class="bottom-sheet" aria-label="Schneider und Laufende">
-    <div class="sheet-handle-zone" data-close-sheet="extras-sheet"><span class="sheet-handle"></span></div>
-    <div class="sheet-body">
-      <div class="section-head">
-        <div>
-          <span class="section-kicker">Optionale Zuschläge</span>
-          <h2>Schneider &amp; Laufende</h2>
-        </div>
-        <button id="close-extras-sheet-button" class="mini-pill accent" type="button">Fertig</button>
-      </div>
-      <div class="sub-block">
-        <span class="field-label">Schneider / Schwarz</span>
-        <div id="schneider-grid" class="segmented-grid three-cols">
-          <button class="seg-btn" type="button" data-schneider="0" aria-pressed="true">Normal</button>
-          <button class="seg-btn" type="button" data-schneider="1" aria-pressed="false">Schneider <small>+10 ct</small></button>
-          <button class="seg-btn" type="button" data-schneider="2" aria-pressed="false">Schwarz <small>+20 ct</small></button>
-        </div>
-      </div>
-      <div class="sub-block">
-        <span class="field-label">Laufende <span id="laufende-hint" class="label-note">(+10 ct je Laufendem)</span></span>
-        <div id="laufende-grid" class="laufende-grid"></div>
-      </div>
-      <button id="confirm-extras-button" class="primary" type="button">Übernehmen</button>
-    </div>
-  </dialog>
-
-  <!-- Bottom Sheet 3: Bockrunde anpassen -->
+  <!-- Bottom Sheet 2: Bockrunde anpassen -->
   <dialog id="bock-sheet" class="bottom-sheet" aria-label="Bockrunde verwalten">
     <div class="sheet-handle-zone" data-close-sheet="bock-sheet"><span class="sheet-handle"></span></div>
     <div class="sheet-body">
@@ -375,7 +490,9 @@
     </div>
   </dialog>
 
+  <div id="hotkey-fx-layer" class="hotkey-fx-layer" aria-hidden="true"></div>
+
   <script src="accounting.js"></script>
-  <script type="module" src="app.js?v=contextual-ux-2"></script>
+  <script type="module" src="app.js?v=contextual-ux-9"></script>
 </body>
 </html>
